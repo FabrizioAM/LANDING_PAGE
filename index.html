@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Krio Edge · Monitoreo autónomo de cadena de frío para flotas N3</title>
+<style>
+:root {
+  --bg: #F4F9FB;
+  --surface: #FFFFFF;
+  --surface-alt: #EAF3F6;
+  --ink: #0C2533;
+  --muted: #496573;
+  --line: #CFE0E7;
+  --brand: #0B7A8E;
+  --brand-dark: #075E6E;
+  --brand-ink: #FFFFFF;
+  --ok: #15803D;
+  --ok-bg: #DCFCE7;
+  --warn: #B45309;
+  --warn-bg: #FEF3C7;
+  --danger: #B91C1C;
+  --danger-bg: #FEE2E2;
+  --radius: 12px;
+  --shadow: 0 8px 24px rgba(12, 37, 51, 0.07);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  --bg: #07151D;
+  --surface: #0E232E;
+  --surface-alt: #132F3D;
+  --ink: #E8F3F7;
+  --muted: #9CB8C4;
+  --line: #21404F;
+  --brand: #38BDD2;
+  --brand-dark: #25A0B5;
+  --brand-ink: #041D24;
+  --ok: #4ADE80;
+  --ok-bg: rgba(21, 128, 61, 0.22);
+  --warn: #FBBF24;
+  --warn-bg: rgba(180, 83, 9, 0.25);
+  --danger: #F87171;
+  --danger-bg: rgba(185, 28, 28, 0.25);
+  --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.6 var(--font-sans);
+}
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+.skip {
+  position: absolute; left: -9999px; top: 8px;
+  background: var(--brand); color: var(--brand-ink);
+  padding: 8px 14px; border-radius: 6px; font-weight: 700;
+}
+.skip:focus { left: 12px; z-index: 999; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+/* Header */
+header.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; min-height: 68px;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  text-decoration: none; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em;
+}
+.brand-mark {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: var(--brand); color: var(--brand-ink);
+  display: grid; place-items: center; font-weight: 900; font-size: 1rem;
+}
+.brand span { color: var(--brand); }
+nav.main-nav { display: flex; align-items: center; gap: 20px; }
+nav.main-nav a {
+  text-decoration: none; color: var(--muted); font-weight: 600; font-size: 0.95rem;
+}
+nav.main-nav a:hover { color: var(--brand); }
+.nav-actions { display: flex; align-items: center; gap: 10px; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 18px; border-radius: 8px; border: 1px solid transparent;
+  background: var(--brand); color: var(--brand-ink);
+  font: 700 0.95rem/1.2 var(--font-sans); cursor: pointer; text-decoration: none;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.btn:hover { background: var(--brand-dark); }
+.btn:active { transform: translateY(1px); }
+.btn.ghost {
+  background: transparent; color: var(--ink); border-color: var(--line);
+}
+.btn.ghost:hover { background: var(--surface-alt); }
+.btn.warn { background: var(--warn); color: #FFFFFF; }
+.btn.danger { background: var(--danger); color: #FFFFFF; }
+.btn.ok { background: var(--ok); color: #FFFFFF; }
+.btn.sm { padding: 8px 12px; font-size: 0.85rem; }
+
+/* Pills & Badges */
+.eyebrow {
+  display: inline-block; padding: 5px 12px; border-radius: 999px;
+  background: var(--surface-alt); color: var(--brand);
+  font-weight: 700; font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+}
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.badge.danger { background: var(--danger-bg); color: var(--danger); }
+
+/* Hero */
+.hero {
+  padding: 52px 0 56px;
+  display: grid; grid-template-columns: 1.05fr 1fr; gap: 36px; align-items: center;
+}
+h1 {
+  font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.08;
+  letter-spacing: -0.025em; margin: 0 0 16px; font-weight: 800;
+}
+h1 em { font-style: normal; color: var(--brand); }
+h2 {
+  font-size: clamp(1.55rem, 2.8vw, 2.15rem); line-height: 1.18;
+  letter-spacing: -0.02em; margin: 0 0 10px; font-weight: 800;
+}
+h3 { font-size: 1.12rem; margin: 0 0 6px; font-weight: 700; }
+.lead { color: var(--muted); font-size: 1.08rem; margin: 0 0 24px; max-width: 52ch; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+.trust-strip {
+  display: flex; flex-wrap: wrap; gap: 18px;
+  color: var(--muted); font-size: 0.88rem; font-weight: 600;
+}
+
+/* Simulator Card */
+.card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+}
+.sim-head {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+}
+.sim-metrics {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0;
+}
+.metric {
+  background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 10px 12px;
+}
+.metric small { display: block; color: var(--muted); font-size: 0.76rem; font-weight: 600; }
+.metric strong { font-size: 1.25rem; font-weight: 800; }
+.sim-chart {
+  background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 10px; margin-bottom: 14px;
+}
+.sim-chart svg { width: 100%; height: auto; display: block; }
+.sim-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.sim-log {
+  margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+  background: var(--surface-alt); font-size: 0.85rem; color: var(--ink);
+  min-height: 44px;
+}
+
+/* Sections */
+section.band { padding: 56px 0; border-top: 1px solid var(--line); }
+.section-head { max-width: 680px; margin-bottom: 28px; }
+.section-head p { margin: 0; color: var(--muted); }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+.feature-card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 22px;
+}
+.feature-card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.icon-box {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: var(--surface-alt); color: var(--brand);
+  display: grid; place-items: center; font-weight: 800; margin-bottom: 12px;
+}
+
+/* Interactive Platform Tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.tab-btn {
+  padding: 10px 16px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--muted); font: 700 0.92rem var(--font-sans);
+  cursor: pointer;
+}
+.tab-btn[aria-selected="true"] {
+  background: var(--brand); color: var(--brand-ink); border-color: var(--brand);
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Tables & Controls inside Tabs */
+.toolbar {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  justify-content: space-between; margin-bottom: 14px;
+}
+.input, select.input {
+  padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 0.92rem;
+}
+.kpi-bar {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;
+}
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-alt); font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover { background: var(--bg); }
+tr.row-danger { background: var(--danger-bg); }
+.mono { font-family: var(--font-mono); font-size: 0.82rem; }
+
+/* Cabin view */
+.cabin-grid { display: grid; grid-template-columns: 340px 1fr; gap: 22px; align-items: start; }
+.phone-frame {
+  background: var(--surface); border: 2px solid var(--ink);
+  border-radius: 22px; padding: 16px; box-shadow: var(--shadow);
+}
+.alert-box {
+  border-radius: 10px; padding: 14px; margin: 12px 0;
+  border: 1px solid var(--danger); background: var(--danger-bg);
+}
+.alert-box.resolved {
+  border-color: var(--ok); background: var(--ok-bg);
+}
+
+/* Pricing */
+.billing-toggle {
+  display: inline-flex; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); padding: 4px; margin-bottom: 24px;
+}
+.billing-toggle button {
+  border: 0; background: transparent; color: var(--muted);
+  padding: 7px 14px; border-radius: 999px; font-weight: 700; cursor: pointer;
+}
+.billing-toggle button.active { background: var(--brand); color: var(--brand-ink); }
+.plan-card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 26px; display: flex; flex-direction: column; gap: 14px;
+}
+.plan-card.featured { border: 2px solid var(--brand); box-shadow: var(--shadow); }
+.price { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.02em; }
+.price small { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.checklist li::before { content: "✓ "; color: var(--brand); font-weight: 800; }
+
+/* Contact CTA */
+.cta-box {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 16px; padding: 32px; box-shadow: var(--shadow);
+  display: grid; grid-template-columns: 1fr 1.1fr; gap: 32px; align-items: start;
+}
+.form-grid { display: grid; gap: 12px; }
+.field label { display: block; font-size: 0.88rem; font-weight: 700; margin-bottom: 4px; }
+.field .input { width: 100%; }
+.status-msg { font-weight: 700; font-size: 0.92rem; min-height: 22px; margin: 4px 0 0; }
+
+/* Footer */
+footer {
+  border-top: 1px solid var(--line); padding: 36px 0 28px;
+  background: var(--surface); color: var(--muted); font-size: 0.9rem;
+}
+.footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 24px; margin-bottom: 20px; }
+.footer-links { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.footer-links button {
+  background: none; border: 0; padding: 0; color: var(--muted);
+  font: inherit; cursor: pointer; text-decoration: underline; text-align: left;
+}
+
+/* Modal */
+dialog.legal-modal {
+  max-width: 640px; width: calc(100% - 32px); border: 1px solid var(--line);
+  border-radius: 14px; padding: 24px; background: var(--surface); color: var(--ink);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+dialog::backdrop { background: rgba(7, 21, 29, 0.65); }
+
+@media (max-width: 880px) {
+  .hero, .grid-3, .grid-2, .cta-box, .cabin-grid, .footer-grid { grid-template-columns: 1fr; }
+  .kpi-bar { grid-template-columns: repeat(2, 1fr); }
+  nav.main-nav { display: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#inicio">
+      <span class="brand-mark" aria-hidden="true">K</span>
+      Krio<span>Edge</span>
+    </a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a href="#propuesta">Qué es</a>
+      <a href="#plataforma">Plataforma interactiva</a>
+      <a href="#sectores">Sectores</a>
+      <a href="#planes">Planes</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="btn ghost sm" id="themeBtn" type="button" aria-label="Cambiar tema visual">Modo oscuro</button>
+      <a class="btn sm" href="#contacto">Solicitar demo</a>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+  <!-- HERO + SIMULADOR EDGE INTERACTIVO -->
+  <div class="wrap hero" id="inicio">
+    <div>
+      <span class="eyebrow">Smart-Sens · Cadena de frío para camiones N3</span>
+      <h1>La temperatura de tu carga <em>no se pierde</em> cuando se pierde la señal.</h1>
+      <p class="lead">Krio Edge monitorea cámaras frigoríficas desde el propio vehículo, emite alertas inmediatas en cabina y sincroniza un historial verificable con hash criptográfico al recuperar conectividad.</p>
+      <div class="cta-row">
+        <a class="btn" href="#contacto">Solicitar una demo</a>
+        <a class="btn ghost" href="#plataforma">Explorar la plataforma</a>
+      </div>
+      <div class="trust-strip">
+        <span>✓ Operación autónoma sin Internet</span>
+        <span>✓ Alertas en cabina &lt; 5 s</span>
+        <span>✓ Integridad verificable SHA-256</span>
+      </div>
+    </div>
+
+    <!-- Simulador interactivo Edge-to-Cloud -->
+    <section class="card" id="simulador" aria-label="Simulador en vivo de operación Edge">
+      <div class="sim-head">
+        <div>
+          <strong>Camión N3 · DEF-908</strong>
+          <div style="font-size:0.82rem;color:var(--muted)">Carga farmacéutica · Rango permitido: 2 a 8 °C</div>
+        </div>
+        <span class="badge ok" id="simBadge">ONLINE · Sincronizado</span>
+      </div>
+
+      <div class="sim-metrics">
+        <div class="metric">
+          <small>Temperatura</small>
+          <strong id="simTemp">4.6 °C</strong>
+        </div>
+        <div class="metric">
+          <small>Cola local Edge</small>
+          <strong id="simQueue">0 lotes</strong>
+        </div>
+        <div class="metric">
+          <small>Estado de cabina</small>
+          <strong id="simCabin">Normal</strong>
+        </div>
+      </div>
+
+      <div class="sim-chart">
+        <svg viewBox="0 0 420 140" role="img" aria-label="Curva de temperatura en ruta con tramo sin señal">
+          <rect x="20" y="45" width="380" height="58" fill="var(--surface-alt)" rx="4"/>
+          <rect id="simOfflineZone" x="165" y="12" width="130" height="114" fill="none" stroke="var(--warn)" stroke-dasharray="5 4" opacity="0.45"/>
+          <text x="26" y="40" font-size="10" fill="var(--muted)">Rango permitido: 2 °C – 8 °C</text>
+          <text id="simZoneLabel" x="170" y="24" font-size="10" fill="var(--warn)" font-weight="bold">Zona sin señal (Edge activo)</text>
+          <polyline id="simLine" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round"
+            points="20,76 75,72 130,78 185,70 235,74 290,71 345,75 400,72"/>
+          <circle id="simAlertDot" cx="235" cy="74" r="5" fill="var(--brand)"/>
+          <text x="20" y="134" font-size="10" fill="var(--muted)">Inicio Lima</text>
+          <text x="342" y="134" font-size="10" fill="var(--muted)">Recepción</text>
+        </svg>
+      </div>
+
+      <div class="sim-controls">
+        <button class="btn warn sm" id="btnOffline" type="button">1. Simular pérdida de señal</button>
+        <button class="btn danger sm" id="btnSpike" type="button">2. Simular excursión (+10.8 °C)</button>
+        <button class="btn ok sm" id="btnSync" type="button">3. Restablecer y sincronizar</button>
+      </div>
+      <div class="sim-log" id="simLog" role="status" aria-live="polite">
+        Presiona los controles para comprobar cómo el dispositivo Edge opera en carretera sin cobertura y sincroniza los lotes al reconectar.
+      </div>
+    </section>
+  </div>
+
+  <!-- PROPUESTA DE VALOR -->
+  <section class="band" id="propuesta">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Por qué Krio Edge</span>
+        <h2>Elimina los puntos ciegos del transporte refrigerado tradicional</h2>
+        <p>Diseñado para carreteras con cobertura intermitente donde las llamadas manuales y las plataformas dependientes de la nube dejan la carga expuesta.</p>
+      </div>
+      <div class="grid-3">
+        <article class="feature-card">
+          <div class="icon-box" aria-hidden="true">01</div>
+          <h3>Autonomía real en el vehículo</h3>
+          <p>El dispositivo Edge evalúa rangos térmicos y almacena cada lectura localmente con respaldo ante cortes de energía o señal.</p>
+        </article>
+        <article class="feature-card">
+          <div class="icon-box" aria-hidden="true">02</div>
+          <h3>Reacción oportuna en cabina</h3>
+          <p>El conductor recibe avisos visuales claros de alta legibilidad, confirma la incidencia y registra la acción correctiva al instante.</p>
+        </article>
+        <article class="feature-card">
+          <div class="icon-box" aria-hidden="true">03</div>
+          <h3>Evidencia auditable en destino</h3>
+          <p>Cada medición lleva un hash criptográfico SHA-256 que permite al recepcionista validar que el historial térmico no fue alterado.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEMO INTERACTIVA POR ROLES -->
+  <section class="band" id="plataforma">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Experiencia interactiva</span>
+        <h2>Una vista diseñada para cada actor de tu cadena de frío</h2>
+        <p>Prueba directamente las interacciones principales del operador logístico, el conductor en cabina y el recepcionista de carga.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Vistas por rol de Krio Edge">
+        <button class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-operador" id="tab-operador" type="button">Operador logístico · Flota</button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-conductor" id="tab-conductor" type="button">Conductor · Cabina móvil</button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-receptor" id="tab-receptor" type="button">Recepcionista · Integridad SHA-256</button>
+      </div>
+
+      <!-- TAB 1: OPERADOR LOGÍSTICO -->
+      <div class="tab-panel active card" id="panel-operador" role="tabpanel" aria-labelledby="tab-operador">
+        <div class="kpi-bar" id="fleetKpis"></div>
+        <div class="toolbar">
+          <input class="input" id="fleetSearch" type="search" placeholder="Buscar por placa o carga (ej. DEF-908, Vacunas)..." aria-label="Buscar vehículo por placa o carga">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn sm ghost filter-btn" data-filter="ALL" type="button">Todos</button>
+            <button class="btn sm ghost filter-btn" data-filter="CRITICO" type="button">Con alerta</button>
+            <button class="btn sm ghost filter-btn" data-filter="OFFLINE" type="button">Modo Offline</button>
+            <button class="btn sm ghost filter-btn" data-filter="NORMAL" type="button">En rango</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Placa</th><th>Carga</th><th>Temp. actual</th><th>Rango</th><th>Semáforo térmico</th><th>Última sync</th>
+              </tr>
+            </thead>
+            <tbody id="fleetBody"></tbody>
+          </table>
+        </div>
+        <div class="sim-log" id="fleetDetail" style="margin-top:12px">
+          Haz clic sobre cualquier vehículo de la tabla para consultar el detalle de su recorrido y alertas activas. Las unidades con riesgo crítico se priorizan automáticamente al inicio.
+        </div>
+      </div>
+
+      <!-- TAB 2: CONDUCTOR EN CABINA -->
+      <div class="tab-panel card" id="panel-conductor" role="tabpanel" aria-labelledby="tab-conductor">
+        <div class="cabin-grid">
+          <div class="phone-frame">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <strong>DEF-908 · Cabina</strong>
+              <span class="badge warn" id="cabinConn">MODO EDGE</span>
+            </div>
+            <div style="text-align:center;padding:12px;background:var(--bg);border-radius:10px">
+              <div style="font-size:0.8rem;color:var(--muted)">Temperatura de cámara</div>
+              <div style="font-size:2.1rem;font-weight:800;color:var(--danger)" id="cabinTemp">-11.7 °C</div>
+              <div style="font-size:0.84rem;color:var(--muted)">Rango: -20 a -16 °C · Tendencia: <strong id="cabinTrend">↑ Sube</strong></div>
+            </div>
+            <div class="alert-box" id="cabinAlertBox">
+              <strong id="cabinAlertTitle">ALERTA TÉRMICA ACTIVA</strong>
+              <p style="margin:4px 0 0;font-size:0.86rem" id="cabinAlertText">Excursión detectada hace 6 min. Verifica cierre de compuerta y equipo de frío.</p>
+            </div>
+            <button class="btn danger sm" id="btnConfirmAlert" style="width:100%" type="button">Confirmar recepción de alerta</button>
+          </div>
+
+          <div>
+            <h3>Registro de atención y acción correctiva</h3>
+            <p style="color:var(--muted);margin-top:0">Cada confirmación queda asociada a la fecha, hora, placa y conductor para auditar la respuesta en ruta.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="correctiveInput">Acción correctiva realizada</label>
+                <input class="input" id="correctiveInput" type="text" placeholder="Ej. Se aseguró el sello de la compuerta posterior y se reinició el compresor">
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button class="btn sm" id="btnSaveAction" type="button">Guardar acción correctiva</button>
+                <button class="btn ghost sm" id="btnResetCabin" type="button">Reiniciar simulación</button>
+              </div>
+              <p class="status-msg" id="cabinStatus" role="status"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: RECEPCIONISTA - AUDITORÍA SHA-256 -->
+      <div class="tab-panel card" id="panel-receptor" role="tabpanel" aria-labelledby="tab-receptor">
+        <div class="toolbar">
+          <div>
+            <strong>Recorrido REC-2026-0921 · DEF-908 (Lima → Arequipa)</strong>
+            <div style="font-size:0.85rem;color:var(--muted)">Carne congelada · Rango -20 a -16 °C · 4 registros de muestra</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn ok sm" id="btnVerifyHash" type="button">Validar integridad SHA-256</button>
+            <button class="btn danger sm" id="btnTamper" type="button">Simular alteración de dato</button>
+            <button class="btn ghost sm" id="btnRestoreHash" type="button">Restaurar registros</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Hora</th><th>Temp. registrada</th><th>Origen</th><th>Hash almacenado</th><th>Estado de integridad</th></tr>
+            </thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+        <div class="sim-log" id="auditSummary" role="status">
+          Presiona "Validar integridad SHA-256" para recalcular la huella de cada medición o "Simular alteración" para ver cómo se detecta cualquier manipulación.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTORES / CASOS DE USO -->
+  <section class="band" id="sectores">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Sectores atendidos</span>
+        <h2>Pensado para cargas críticas que no admiten rupturas térmicas</h2>
+        <p>Escenarios de aplicación diseñados para flotas frigoríficas de categoría N3 en rutas interprovinciales.</p>
+      </div>
+      <div class="grid-3">
+        <article class="feature-card">
+          <span class="badge ok">2 °C a 8 °C</span>
+          <h3 style="margin-top:10px">Logística farmacéutica</h3>
+          <p>Protege vacunas y medicamentos termolábiles con alertas tempranas y reportes verificables al llegar al almacén.</p>
+        </article>
+        <article class="feature-card">
+          <span class="badge warn">2 °C a 8 °C</span>
+          <h3 style="margin-top:10px">Agroindustria de exportación</h3>
+          <p>Evita mermas en fruta fresca y perecibles durante tramos sin señal celular entre fundos, plantas y puertos.</p>
+        </article>
+        <article class="feature-card">
+          <span class="badge danger">-20 °C a -16 °C</span>
+          <h3 style="margin-top:10px">Cárnicos y congelados</h3>
+          <p>Control continuo de excursiones térmicas en rutas largas con respaldo criptográfico para auditorías de calidad.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLANES B2B -->
+  <section class="band" id="planes">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Modelo SaaS B2B</span>
+        <h2>Planes escalables según el tamaño de tu flota N3</h2>
+        <p>Comienza con un piloto controlado y escala progresivamente a toda tu operación frigorífica.</p>
+      </div>
+      <div class="billing-toggle" role="group" aria-label="Periodo de facturación">
+        <button class="active" id="billMonthly" type="button">Mensual</button>
+        <button id="billAnnual" type="button">Anual (-15%)</button>
+      </div>
+      <div class="grid-2">
+        <article class="plan-card">
+          <div>
+            <span class="badge ok">Ideal para iniciar</span>
+            <h3 style="margin-top:8px">Plan Piloto Flota</h3>
+            <p style="color:var(--muted);margin:0">Para operadores con flotas iniciales de hasta 10 camiones frigoríficos N3.</p>
+          </div>
+          <div class="price" id="pricePilot">S/ 149 <small>/ vehículo al mes</small></div>
+          <ul class="checklist">
+            <li>Monitoreo autónomo Edge y modo sin conexión</li>
+            <li>App móvil de alertas en cabina para conductores</li>
+            <li>Dashboard centralizado con semáforo térmico</li>
+            <li>Verificación de integridad SHA-256 y reportes PDF</li>
+          </ul>
+          <button class="btn ghost select-plan" data-plan="Piloto Flota (hasta 10 camiones N3)" type="button">Elegir Piloto Flota</button>
+        </article>
+
+        <article class="plan-card featured">
+          <div>
+            <span class="badge warn">Recomendado</span>
+            <h3 style="margin-top:8px">Plan Empresarial N3</h3>
+            <p style="color:var(--muted);margin:0">Para operaciones logísticas y farmacéuticas con flotas en crecimiento.</p>
+          </div>
+          <div class="price" id="priceEnt">S/ 119 <small>/ vehículo al mes</small></div>
+          <ul class="checklist">
+            <li>Todo lo incluido en el Plan Piloto Flota</li>
+            <li>Control avanzado de permisos por rol (RBAC)</li>
+            <li>Auditoría completa de accesos y consultas</li>
+            <li>API documentada OpenAPI/Swagger para telemetría</li>
+          </ul>
+          <button class="btn select-plan" data-plan="Empresarial N3 (flota escalable)" type="button">Solicitar Plan Empresarial</button>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACTO / SOLICITUD DE DEMO -->
+  <section class="band" id="contacto">
+    <div class="wrap">
+      <div class="cta-box">
+        <div>
+          <span class="eyebrow">Agenda una prueba</span>
+          <h2>Prueba Krio Edge con tu operación de cadena de frío</h2>
+          <p style="color:var(--muted)">Cuéntanos el tipo de carga que transportas y coordinaremos una demostración guiada con simulación Edge-to-Cloud.</p>
+          <p style="font-size:0.86rem;color:var(--muted);margin-top:16px">Prototipo académico elaborado por Smart-Sens (UPC · Ingeniería de Software). Los datos de este formulario se validan localmente en el navegador y no se envían a servidores externos.</p>
+        </div>
+        <form class="form-grid" id="demoForm" novalidate>
+          <div class="field">
+            <label for="fName">Nombre completo</label>
+            <input class="input" id="fName" autocomplete="name" required placeholder="Ej. Ana Pérez">
+          </div>
+          <div class="field">
+            <label for="fEmail">Correo corporativo</label>
+            <input class="input" id="fEmail" type="email" autocomplete="email" required placeholder="nombre@empresa.pe">
+          </div>
+          <div class="field">
+            <label for="fCargo">Tipo de carga refrigerada</label>
+            <select class="input" id="fCargo">
+              <option>Farmacéutica (2 °C a 8 °C)</option>
+              <option>Agroindustrial (2 °C a 8 °C)</option>
+              <option>Cárnicos y congelados (-20 °C a -16 °C)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fPlan">Plan de interés</label>
+            <select class="input" id="fPlan">
+              <option>Piloto Flota (hasta 10 camiones N3)</option>
+              <option>Empresarial N3 (flota escalable)</option>
+            </select>
+          </div>
+          <button class="btn" type="submit">Solicitar demostración</button>
+          <p class="status-msg" id="formStatus" role="status"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <strong style="color:var(--ink)">Krio Edge · Smart-Sens</strong>
+        <p style="margin:6px 0 0">Monitoreo térmico autónomo y trazabilidad criptográfica para camiones frigoríficos de categoría N3.</p>
+      </div>
+      <div>
+        <strong style="color:var(--ink)">Contacto</strong>
+        <p style="margin:6px 0 0">contacto@krioedge.pe<br>Lima, Perú</p>
+      </div>
+      <div>
+        <strong style="color:var(--ink)">Legal y ética</strong>
+        <ul class="footer-links">
+          <li><button type="button" id="openTerms">Términos y condiciones de servicio</button></li>
+          <li><button type="button" id="openPrivacy">Política de privacidad (Ley N.° 29733)</button></li>
+        </ul>
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--line);padding-top:14px;font-size:0.84rem">
+      Proyecto académico · 1ASI0771 Diseño y Patrones de Software · Universidad Peruana de Ciencias Aplicadas (UPC), Ciclo 2026-2.
+    </div>
+  </div>
+</footer>
+
+<dialog class="legal-modal" id="legalDialog" aria-labelledby="modalTitle">
+  <h3 id="modalTitle"></h3>
+  <p id="modalBody" style="color:var(--muted);font-size:0.94rem"></p>
+  <button class="btn sm" id="closeModal" type="button">Cerrar</button>
+</dialog>
+
+<script>
+// 1. Tema claro / oscuro
+const themeBtn = document.getElementById('themeBtn');
+themeBtn.addEventListener('click', () => {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  themeBtn.textContent = isDark ? 'Modo oscuro' : 'Modo claro';
+});
+
+// 2. Simulador Edge-to-Cloud (Patrón State: Online / Offline + Store-and-Forward)
+const simState = { offline: false, spike: false, queued: 0 };
+const simBadge = document.getElementById('simBadge');
+const simTemp = document.getElementById('simTemp');
+const simQueue = document.getElementById('simQueue');
+const simCabin = document.getElementById('simCabin');
+const simLog = document.getElementById('simLog');
+const simLine = document.getElementById('simLine');
+const simAlertDot = document.getElementById('simAlertDot');
+
+function renderSim() {
+  simTemp.textContent = simState.spike ? '10.8 °C' : '4.6 °C';
+  simQueue.textContent = simState.queued + (simState.queued === 1 ? ' lote' : ' lotes');
+  simCabin.textContent = simState.spike ? 'ALERTA ACTIVA' : 'Normal';
+  if (simState.spike) {
+    simBadge.className = 'badge danger';
+    simBadge.textContent = simState.offline ? 'OFFLINE · ALERTA EN CABINA' : 'ALERTA TÉRMICA';
+    simLine.setAttribute('points', '20,76 75,72 130,78 185,62 235,24 290,56 345,74 400,72');
+    simAlertDot.setAttribute('cy', '24');
+    simAlertDot.setAttribute('fill', 'var(--danger)');
+  } else if (simState.offline) {
+    simBadge.className = 'badge warn';
+    simBadge.textContent = 'MODO OFFLINE · Edge local';
+    simLine.setAttribute('points', '20,76 75,72 130,78 185,70 235,74 290,71 345,75 400,72');
+    simAlertDot.setAttribute('cy', '74');
+    simAlertDot.setAttribute('fill', 'var(--warn)');
+  } else {
+    simBadge.className = 'badge ok';
+    simBadge.textContent = 'ONLINE · Sincronizado';
+    simLine.setAttribute('points', '20,76 75,72 130,78 185,70 235,74 290,71 345,75 400,72');
+    simAlertDot.setAttribute('cy', '74');
+    simAlertDot.setAttribute('fill', 'var(--brand)');
+  }
+}
+document.getElementById('btnOffline').addEventListener('click', () => {
+  simState.offline = true;
+  simState.queued += 1;
+  renderSim();
+  simLog.textContent = 'Conexión perdida: UnidadMonitoreo cambió a EstadoOffline. Mediciones selladas con SHA-256 en cola local (' + simState.queued + ' lote(s) pendientes).';
+});
+document.getElementById('btnSpike').addEventListener('click', () => {
+  simState.spike = true;
+  if (simState.offline) simState.queued += 1;
+  renderSim();
+  simLog.textContent = 'Excursión térmica detectada (10.8 °C > 8 °C): alerta visual emitida de inmediato en cabina' + (simState.offline ? ' de forma autónoma sin Internet.' : ' y notificada al dashboard del operador.');
+});
+document.getElementById('btnSync').addEventListener('click', () => {
+  const synced = simState.queued;
+  simState.offline = false;
+  simState.spike = false;
+  simState.queued = 0;
+  renderSim();
+  simLog.textContent = synced > 0
+    ? 'Conexión restablecida (EstadoOnline): ' + synced + ' lote(s) sincronizado(s) en orden cronológico sin duplicados y validados por SHA-256.'
+    : 'Sistema en línea y normalizado (4.6 °C). No existen lotes pendientes en la cola local.';
+});
+
+// 3. Pestañas por rol
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', 'false'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.setAttribute('aria-selected', 'true');
+    document.getElementById(btn.getAttribute('aria-controls')).classList.add('active');
+  });
+});
+
+// 4. Panel del Operador: búsqueda, filtro, KPIs y priorización térmica
+const fleetData = [
+  { placa: 'DEF-908', carga: 'Carne congelada', temp: '-11.7 °C', rango: '-20 / -16 °C', estado: 'CRITICO', label: 'Alerta crítica', sync: '10:40', ruta: 'Lima → Arequipa', priority: 1 },
+  { placa: 'GHI-317', carga: 'Frutas frescas', temp: '9.4 °C', rango: '2 / 8 °C', estado: 'CRITICO', label: 'Alerta térmica', sync: '10:38', ruta: 'Ica → Callao', priority: 1 },
+  { placa: 'JKL-552', carga: 'Vacunas', temp: '5.2 °C', rango: '2 / 8 °C', estado: 'OFFLINE', label: 'Offline (Edge)', sync: '09:58', ruta: 'Lima → Huancayo', priority: 2 },
+  { placa: 'ABC-123', carga: 'Vacunas', temp: '4.1 °C', rango: '2 / 8 °C', estado: 'NORMAL', label: 'En rango', sync: '10:42', ruta: 'Lima → Trujillo', priority: 3 },
+  { placa: 'XYZ-482', carga: 'Lácteos', temp: '5.5 °C', rango: '2 / 6 °C', estado: 'NORMAL', label: 'En rango', sync: '10:41', ruta: 'Cajamarca → Lima', priority: 3 }
+];
+let currentFilter = 'ALL';
+
+function renderFleet() {
+  const q = document.getElementById('fleetSearch').value.trim().toLowerCase();
+  const kpis = {
+    total: fleetData.length,
+    normal: fleetData.filter(v => v.estado === 'NORMAL').length,
+    alerta: fleetData.filter(v => v.estado === 'CRITICO').length,
+    offline: fleetData.filter(v => v.estado === 'OFFLINE').length
+  };
+  document.getElementById('fleetKpis').innerHTML =
+    `<div class="metric"><small>Flota activa</small><strong>${kpis.total}</strong></div>` +
+    `<div class="metric"><small>En rango</small><strong style="color:var(--ok)">${kpis.normal}</strong></div>` +
+    `<div class="metric"><small>Con alerta</small><strong style="color:var(--danger)">${kpis.alerta}</strong></div>` +
+    `<div class="metric"><small>Modo offline</small><strong style="color:var(--warn)">${kpis.offline}</strong></div>`;
+
+  const rows = fleetData
+    .filter(v => (currentFilter === 'ALL' || v.estado === currentFilter) &&
+      (v.placa.toLowerCase().includes(q) || v.carga.toLowerCase().includes(q)))
+    .sort((a, b) => a.priority - b.priority);
+
+  const tbody = document.getElementById('fleetBody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No se encontraron vehículos para los criterios ingresados.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(v => {
+    const cls = v.estado === 'CRITICO' ? 'danger' : v.estado === 'OFFLINE' ? 'warn' : 'ok';
+    return `<tr class="clickable" data-placa="${v.placa}">
+      <td><strong>${v.placa}</strong></td><td>${v.carga}</td><td>${v.temp}</td><td>${v.rango}</td>
+      <td><span class="badge ${cls}">${v.label}</span></td><td>${v.sync}</td>
+    </tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('tr.clickable').forEach(tr => {
+    tr.addEventListener('click', () => {
+      const v = fleetData.find(x => x.placa === tr.dataset.placa);
+      document.getElementById('fleetDetail').textContent =
+        `Detalle de ${v.placa} (${v.ruta}): carga de ${v.carga}, temperatura actual ${v.temp} (rango ${v.rango}), estado "${v.label}", última sincronización ${v.sync}.`;
+    });
+  });
+}
+document.getElementById('fleetSearch').addEventListener('input', renderFleet);
+document.querySelectorAll('.filter-btn').forEach(b => {
+  b.addEventListener('click', () => { currentFilter = b.dataset.filter; renderFleet(); });
+});
+renderFleet();
+
+// 5. Vista de Cabina del Conductor: confirmación y acción correctiva
+let alertConfirmed = false;
+document.getElementById('btnConfirmAlert').addEventListener('click', () => {
+  alertConfirmed = true;
+  document.getElementById('cabinStatus').style.color = 'var(--ok)';
+  document.getElementById('cabinStatus').textContent = 'Alerta confirmada en cabina (' + new Date().toLocaleTimeString('es-PE', {hour:'2-digit', minute:'2-digit'}) + ') · Placa DEF-908.';
+});
+document.getElementById('btnSaveAction').addEventListener('click', () => {
+  const txt = document.getElementById('correctiveInput').value.trim();
+  const st = document.getElementById('cabinStatus');
+  if (txt.length < 6) {
+    st.style.color = 'var(--warn)';
+    st.textContent = 'Ingresa una descripción mínima de la acción correctiva antes de guardar.';
+    return;
+  }
+  document.getElementById('cabinAlertBox').classList.add('resolved');
+  document.getElementById('cabinAlertTitle').textContent = 'ALERTA ATENDIDA';
+  document.getElementById('cabinAlertText').textContent = 'Acción registrada: "' + txt + '". Temperatura descendiendo a rango seguro.';
+  document.getElementById('cabinTemp').textContent = '-17.4 °C';
+  document.getElementById('cabinTemp').style.color = 'var(--ok)';
+  document.getElementById('cabinTrend').textContent = '↓ Baja';
+  st.style.color = 'var(--ok)';
+  st.textContent = 'Acción correctiva asociada al evento de alerta y lista para sincronizar.';
+});
+document.getElementById('btnResetCabin').addEventListener('click', () => {
+  alertConfirmed = false;
+  document.getElementById('cabinAlertBox').classList.remove('resolved');
+  document.getElementById('cabinAlertTitle').textContent = 'ALERTA TÉRMICA ACTIVA';
+  document.getElementById('cabinAlertText').textContent = 'Excursión detectada hace 6 min. Verifica cierre de compuerta y equipo de frío.';
+  document.getElementById('cabinTemp').textContent = '-11.7 °C';
+  document.getElementById('cabinTemp').style.color = 'var(--danger)';
+  document.getElementById('cabinTrend').textContent = '↑ Sube';
+  document.getElementById('correctiveInput').value = '';
+  document.getElementById('cabinStatus').textContent = '';
+});
+
+// 6. Auditoría del Recepcionista: verificación real de integridad SHA-256
+async function sha256Hex(str) {
+  if (window.crypto && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 14);
+  }
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16).padStart(8, '0') + 'e7b1a9';
+}
+const baseAudit = [
+  { hora: '09:10:00', temp: '-17.8 °C', origen: 'Edge (online)' },
+  { hora: '09:14:05', temp: '-14.5 °C', origen: 'Edge (offline)' },
+  { hora: '09:20:30', temp: '-11.7 °C', origen: 'Edge (offline)' },
+  { hora: '09:31:10', temp: '-17.9 °C', origen: 'Edge (online)' }
+];
+let auditRows = [];
+
+async function initAudit() {
+  auditRows = [];
+  for (const r of baseAudit) {
+    const h = await sha256Hex(`DEF-908|${r.hora}|${r.temp}`);
+    auditRows.push({ ...r, storedHash: h, valid: true });
+  }
+  renderAudit();
+}
+function renderAudit() {
+  document.getElementById('auditBody').innerHTML = auditRows.map(r => `
+    <tr class="${r.valid ? '' : 'row-danger'}">
+      <td>${r.hora}</td><td><strong>${r.temp}</strong></td><td>${r.origen}</td>
+      <td class="mono">${r.storedHash}...</td>
+      <td><span class="badge ${r.valid ? 'ok' : 'danger'}">${r.valid ? 'Íntegro' : 'No íntegro (alterado)'}</span></td>
+    </tr>`).join('');
+}
+async function validateAudit() {
+  let okCount = 0;
+  for (const r of auditRows) {
+    const calc = await sha256Hex(`DEF-908|${r.hora}|${r.temp}`);
+    r.valid = (calc === r.storedHash);
+    if (r.valid) okCount++;
+  }
+  renderAudit();
+  const sum = document.getElementById('auditSummary');
+  sum.textContent = okCount === auditRows.length
+    ? `Validación completada: ${okCount} de ${auditRows.length} registros íntegros. Ninguna medición fue manipulada.`
+    : `Alerta de integridad: ${okCount} de ${auditRows.length} registros válidos. Se detectó alteración en el registro de las 09:20:30 (el hash recalculado no coincide con el guardado).`;
+}
+document.getElementById('btnVerifyHash').addEventListener('click', validateAudit);
+document.getElementById('btnTamper').addEventListener('click', async () => {
+  auditRows[2].temp = '-17.5 °C';
+  await validateAudit();
+});
+document.getElementById('btnRestoreHash').addEventListener('click', async () => {
+  await initAudit();
+  document.getElementById('auditSummary').textContent = 'Registros originales restaurados (4 de 4 íntegros).';
+});
+initAudit();
+
+// 7. Planes B2B y formulario de demo
+document.getElementById('billMonthly').addEventListener('click', (e) => {
+  e.target.classList.add('active'); document.getElementById('billAnnual').classList.remove('active');
+  document.getElementById('pricePilot').innerHTML = 'S/ 149 <small>/ vehículo al mes</small>';
+  document.getElementById('priceEnt').innerHTML = 'S/ 119 <small>/ vehículo al mes</small>';
+});
+document.getElementById('billAnnual').addEventListener('click', (e) => {
+  e.target.classList.add('active'); document.getElementById('billMonthly').classList.remove('active');
+  document.getElementById('pricePilot').innerHTML = 'S/ 126 <small>/ vehículo al mes (anual)</small>';
+  document.getElementById('priceEnt').innerHTML = 'S/ 101 <small>/ vehículo al mes (anual)</small>';
+});
+document.querySelectorAll('.select-plan').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('fPlan').value = btn.dataset.plan;
+    document.getElementById('contacto').scrollIntoView({ behavior: 'smooth' });
+  });
+});
+document.getElementById('demoForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const n = document.getElementById('fName').value.trim();
+  const e = document.getElementById('fEmail').value.trim();
+  const p = document.getElementById('fPlan').value;
+  const st = document.getElementById('formStatus');
+  if (!n || !/^\S+@\S+\.\S+$/.test(e)) {
+    st.style.color = 'var(--warn)';
+    st.textContent = 'Completa tu nombre y un correo corporativo válido para continuar.';
+    return;
+  }
+  st.style.color = 'var(--ok)';
+  st.textContent = `Gracias, ${n}. Registramos tu interés en el plan ${p}.`;
+  ev.target.reset();
+});
+
+// 8. Modales legales (Términos y Privacidad)
+const dlg = document.getElementById('legalDialog');
+document.getElementById('openTerms').addEventListener('click', () => {
+  document.getElementById('modalTitle').textContent = 'Términos y Condiciones de Servicio';
+  document.getElementById('modalBody').textContent = 'Krio Edge es un sistema de monitoreo preventivo y trazabilidad térmica para vehículos frigoríficos N3 desarrollado bajo los principios éticos de ACM/IEEE y del CIP. El servicio no sustituye el mantenimiento mecánico del equipo de frío ni las auditorías sanitarias oficiales. La integridad de telemetría se verifica mediante SHA-256.';
+  dlg.showModal();
+});
+document.getElementById('openPrivacy').addEventListener('click', () => {
+  document.getElementById('modalTitle').textContent = 'Política de Privacidad (Ley N.° 29733 y D.S. 016-2024-JUS)';
+  document.getElementById('modalBody').textContent = 'Aplicamos minimización de datos, control de acceso basado en roles (RBAC) y registro auditable de consultas. Los datos operativos de conductores y usuarios se utilizan exclusivamente para trazabilidad de cadena de frío y seguridad del servicio. Esta landing no utiliza cookies ni rastreadores de terceros.';
+  dlg.showModal();
+});
+document.getElementById('closeModal').addEventListener('click', () => dlg.close());
+</script>
+</body>
+</html>
